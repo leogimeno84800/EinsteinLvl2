@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calculateur Humain</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@600;700&display=swap');
+
+  :root {
+    --bg: #1a1f2e;
+    --panel: #22293a;
+    --calc-body: #2c3347;
+    --calc-dark: #1e2435;
+    --screen-bg: #c8d94a;
+    --screen-text: #1a2000;
+    --btn-num: #3a4158;
+    --btn-op: #4a5270;
+    --btn-text: #d0d8f0;
+    --accent: #f0a500;
+    --accent2: #e05c1a;
+    --green: #5adb6a;
+    --red: #e03a3a;
+    --text: #d0d8f0;
+    --dim: #7080a0;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    font-family: 'Rajdhani', sans-serif;
+    color: var(--text);
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse at 20% 50%, rgba(240,165,0,0.06) 0%, transparent 60%),
+      radial-gradient(ellipse at 80% 30%, rgba(224,92,26,0.05) 0%, transparent 60%);
+    pointer-events: none;
+  }
+
+  /* TOP BAR */
+  .top-bar {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: 52px;
+    background: var(--calc-dark);
+    border-bottom: 2px solid rgba(240,165,0,0.2);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 24px;
+    z-index: 100;
+  }
+  .game-title {
+    font-size: 13px;
+    letter-spacing: 3px;
+    color: var(--accent);
+    text-transform: uppercase;
+  }
+  .level-badge {
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: var(--accent);
+    background: rgba(240,165,0,0.12);
+    border: 1px solid rgba(240,165,0,0.3);
+    padding: 3px 10px;
+    border-radius: 2px;
+  }
+  .total-score { text-align: right; }
+  .total-score .label { font-size: 10px; letter-spacing: 2px; color: var(--dim); display: block; }
+  .total-score .value { font-family: 'Share Tech Mono', monospace; font-size: 22px; color: var(--text); letter-spacing: 2px; }
+
+  /* LAYOUT */
+  .game-area {
+    display: flex;
+    align-items: flex-start;
+    gap: 20px;
+    margin-top: 52px;
+    padding: 20px 16px;
+    width: 100%;
+    max-width: 600px;
+  }
+
+  /* LEFT PANEL */
+  .left-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 120px;
+    flex-shrink: 0;
+  }
+  .stat-box {
+    background: var(--panel);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 6px;
+    padding: 12px 10px;
+  }
+  .stat-box .label {
+    font-size: 9px;
+    letter-spacing: 2px;
+    color: var(--dim);
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .progress-pct {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 32px;
+    color: var(--text);
+    line-height: 1;
+  }
+  .progress-pct span { font-size: 14px; color: var(--dim); }
+  .progress-bar-outer {
+    margin-top: 6px; height: 5px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 3px; overflow: hidden;
+  }
+  .progress-bar-inner {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent2), var(--accent));
+    border-radius: 3px;
+    transition: width 0.5s ease;
+  }
+  .timer-val {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 32px;
+    color: var(--text);
+    line-height: 1;
+  }
+  .timer-bar-outer {
+    margin-top: 6px; height: 5px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 3px; overflow: hidden;
+  }
+  .timer-bar-inner {
+    height: 100%;
+    background: var(--green);
+    border-radius: 3px;
+    transition: width 0.1s linear, background 0.3s;
+  }
+
+  /* CALCULATOR */
+  .calculator {
+    background: var(--calc-body);
+    border-radius: 16px;
+    padding: 16px;
+    flex: 1;
+    box-shadow:
+      0 0 0 2px rgba(255,255,255,0.04),
+      0 20px 60px rgba(0,0,0,0.6);
+  }
+  .calc-screen {
+    background: var(--screen-bg);
+    border-radius: 8px;
+    padding: 12px 14px;
+    margin-bottom: 12px;
+    min-height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: inset 0 2px 8px rgba(0,0,0,0.3);
+  }
+  .screen-text {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 18px;
+    color: var(--screen-text);
+    letter-spacing: 1px;
+    text-align: center;
+    word-break: break-all;
+    line-height: 1.3;
+  }
+  .screen-text .answer-typed { color: #3a5a00; font-weight: bold; }
+  .screen-text .answer-placeholder { color: #5a7a00; opacity: 0.5; }
+
+  .calc-screen.flash-good { animation: flashGood 0.4s ease; }
+  .calc-screen.flash-bad  { animation: flashBad 0.4s ease; }
+  @keyframes flashGood { 0% { background: #5adb6a; } 100% { background: var(--screen-bg); } }
+  @keyframes flashBad  { 0% { background: #e03a3a; } 100% { background: var(--screen-bg); } }
+
+  .keypad {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 7px;
+  }
+  .key {
+    background: var(--btn-num);
+    border: none;
+    border-radius: 8px;
+    color: var(--btn-text);
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 20px;
+    font-weight: 600;
+    height: 56px;
+    cursor: pointer;
+    transition: transform 0.08s, background 0.1s, box-shadow 0.1s;
+    box-shadow: 0 3px 0 rgba(0,0,0,0.35);
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .key:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0,0,0,0.35); }
+  .key.op { background: var(--btn-op); }
+  .key.op-top { background: #3a4a6a; font-size: 13px; letter-spacing: 1px; }
+  .key.highlight { animation: keyPop 0.15s ease; }
+  @keyframes keyPop {
+    0%   { transform: scale(1); }
+    50%  { transform: scale(0.88); background: var(--accent); }
+    100% { transform: scale(1); }
+  }
+
+  .backspace-hint {
+    text-align: center;
+    font-size: 10px;
+    color: var(--dim);
+    letter-spacing: 1px;
+    margin-top: 8px;
+  }
+
+  /* OVERLAYS */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(10,14,22,0.92);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 200;
+    gap: 16px;
+    padding: 24px;
+  }
+  .overlay.hidden { display: none; }
+  .overlay h1 { font-size: 40px; letter-spacing: 4px; text-transform: uppercase; text-align: center; }
+  .overlay h1.win   { color: var(--green); }
+  .overlay h1.lose  { color: var(--red); }
+  .overlay h1.start { color: var(--accent); }
+  .overlay p { font-size: 16px; color: var(--dim); letter-spacing: 1px; text-align: center; max-width: 320px; line-height: 1.6; }
+  .btn-restart {
+    margin-top: 8px;
+    background: var(--accent);
+    color: #1a1200;
+    border: none;
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    padding: 14px 40px;
+    border-radius: 6px;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .feedback-msg {
+    position: fixed;
+    top: 62px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 8px 22px;
+    border-radius: 6px;
+    z-index: 300;
+    pointer-events: none;
+    opacity: 0;
+    white-space: nowrap;
+  }
+  .feedback-msg.show { animation: feedPop 1.2s ease forwards; }
+  .feedback-msg.good { background: rgba(90,219,106,0.2); color: var(--green); border: 1px solid var(--green); }
+  .feedback-msg.bad  { background: rgba(224,58,58,0.2);  color: var(--red);   border: 1px solid var(--red); }
+  @keyframes feedPop {
+    0%   { opacity: 1; transform: translateX(-50%) translateY(0); }
+    70%  { opacity: 1; transform: translateX(-50%) translateY(-6px); }
+    100% { opacity: 0; transform: translateX(-50%) translateY(-12px); }
+  }
+
+  /* MOBILE : colonne unique, clavier prend toute la largeur */
+  @media (max-width: 540px) {
+    .top-bar { padding: 0 12px; }
+    .game-title { font-size: 11px; letter-spacing: 2px; }
+    .level-badge { display: none; }
+    .total-score .value { font-size: 18px; }
+
+    .game-area {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 10px;
+      padding: 10px 10px 16px;
+    }
+
+    .left-panel {
+      flex-direction: row;
+      width: 100%;
+      gap: 10px;
+    }
+    .stat-box { flex: 1; }
+    .progress-pct, .timer-val { font-size: 28px; }
+
+    .calculator { padding: 12px; border-radius: 14px; }
+
+    .calc-screen { min-height: 58px; padding: 10px 12px; margin-bottom: 10px; }
+    .screen-text { font-size: 16px; }
+
+    .keypad { gap: 6px; }
+    .key { height: 64px; font-size: 24px; border-radius: 10px; }
+    .key.op-top { font-size: 12px; height: 48px; }
+
+    .overlay h1 { font-size: 30px; }
+    .overlay p { font-size: 14px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <div class="game-title">Einstein niveau 2</div>
+  <div class="level-badge">CALCULATEUR HUMAIN</div>
+  <div class="total-score">
+    <span class="label">TOTAL SCORE</span>
+    <span class="value" id="totalScore">0</span>
+  </div>
+</div>
+
+<div class="feedback-msg" id="feedbackMsg"></div>
+
+<div class="game-area">
+  <div class="left-panel">
+    <div class="stat-box">
+      <div class="label">Score</div>
+      <div class="progress-pct"><span id="scorePct">0</span><span>%</span></div>
+      <div class="progress-bar-outer">
+        <div class="progress-bar-inner" id="scoreBar" style="width:0%"></div>
+      </div>
+    </div>
+    <div class="stat-box">
+      <div class="label">Temps</div>
+      <div class="timer-val"><span id="timerVal">0:15</span></div>
+      <div class="timer-bar-outer">
+        <div class="timer-bar-inner" id="timerBar" style="width:100%"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="calculator">
+    <div class="calc-screen" id="calcScreen">
+      <div class="screen-text" id="screenText">—</div>
+    </div>
+    <div class="keypad">
+      <button class="key op-top" data-key="MC">MC</button>
+      <button class="key op-top" data-key="M+">M+</button>
+      <button class="key op" data-key="div">÷</button>
+      <button class="key op" data-key="mul">×</button>
+      <button class="key" data-key="7">7</button>
+      <button class="key" data-key="8">8</button>
+      <button class="key" data-key="9">9</button>
+      <button class="key op" data-key="sub" style="font-size:26px">−</button>
+      <button class="key" data-key="4">4</button>
+      <button class="key" data-key="5">5</button>
+      <button class="key" data-key="6">6</button>
+      <button class="key op" data-key="add" style="font-size:26px">+</button>
+      <button class="key" data-key="1">1</button>
+      <button class="key" data-key="2">2</button>
+      <button class="key" data-key="3">3</button>
+      <button class="key op" data-key="bksp" style="font-size:20px">⌫</button>
+      <button class="key" data-key="0" style="grid-column: span 2">0</button>
+      <button class="key op" data-key="dot">.</button>
+      <button class="key op" data-key="eq">=</button>
+    </div>
+    <div class="backspace-hint">⌫ Retour arrière pour corriger • Clavier numérique OK</div>
+  </div>
+</div>
+
+<div class="overlay" id="startOverlay">
+  <h1 class="start">Einstein niveau 2</h1>
+  <p>Résolvez les calculs en <strong style="color:var(--accent)">15 secondes</strong>.<br>Tapez votre réponse sur le clavier.<br>Atteignez <strong style="color:var(--accent)">100%</strong> pour gagner !</p>
+  <button class="btn-restart" onclick="startGame()">▶ DÉMARRER</button>
+</div>
+
+<div class="overlay hidden" id="winOverlay">
+  <h1 class="win">🎉 GAGNÉ !</h1>
+  <p>Félicitations, vous avez atteint 100% !</p>
+  <button class="btn-restart" onclick="startGame()">↺ REJOUER</button>
+</div>
+
+<div class="overlay hidden" id="loseOverlay">
+  <h1 class="lose">✗ PERDU</h1>
+  <p id="loseMsg">Mauvaise réponse ou temps écoulé.</p>
+  <button class="btn-restart" onclick="startGame()">↺ RÉESSAYER</button>
+</div>
+
+<script>
+const DATABASE = [
+  ["80-32=?",48],["(10+?)*2-4-2=54",20],["(104-10)*(12-4)=?",752],
+  ["(10-6)*(9+5)=?",56],["(109-3)*(25-17)=?",848],["(110-10)*(19-2)=?",1700],
+  ["(116-7)*(24-11)=?",1417],["(12-6)*(5+9)=?",84],["(12-9)*(9+5)=?",42],
+  ["(17+?)/(23-?)=4",15],["(2+?)*2-1-4=29",15],["(2+?)*4-4=80",19],
+  ["(2+?)*5-5=80",15],["(48-22)*2=?+(34-6)",24],["(5+?)*4-0-6=62",12],
+  ["(5+?)*4-2-3=27",3],["(5+?)*4-6-1=37",6],["(51-11)*2=?+(24-14)",70],
+  ["(52-3)*4=?+(99-11)",108],["(5-3)*(3+8)*0=?",0],["(5-3)*(6+7)*0=?",0],
+  ["(5-4)*(8-4)=?",12],["(5-4)*(9+6)=?",15],["(6+?)*3-3=75",20],
+  ["(6-1)*(7+3)*0=?",0],["(6-2)*(7+6)=?",52],["(6-3)*(10+6)*0=?",0],
+  ["(6-3)*(10+8)*0=?",0],["(63-2)*(15-8)=?",427],["(65-22)*4=?+(13-3)",162],
+  ["(65-4)*2=?+(35-2)",89],["(68-1)*(12-9)=?",201],["(68-24)*2=?+(25-10)",73],
+  ["(7+?)*2-4-4=38",16],["(73-19)*(14-7)=?",378],["(7-4)*(10+5)*0=?",0],
+  ["(7-4)*(4+4)=?",24],["(75-14)*3=?+(26-2)",159],["(77-19)*(24-15)=?",522],
+  ["(78-23)*3=?+(12-18)",171],["(79-19)*(19-4)=?",900],["(8+?)*2-2=32",9],
+  ["(8+?)*3-3-1=59",13],["(8-1)*(3+10)=?",91],["(88-12)*(18-3)=?",1140],
+  ["(9+?)*3-5-1=54",11],["(9+?)*4-3-0=49",4],["(9-4)*(3+8)=?",55],
+  ["(94-4)*(17-11)=?",540],["(94-5)*(27-5)=?",1958],["?*10=110",11],
+  ["?*11=22",2],["?*12=132",11],["?*13=117",9],["?*7=21",3],["?*8=112",14],
+  ["?*9=36",4],["?/11=20",220],["?/11=5",55],["?/13=14",182],["?/13=17",221],
+  ["?/13=20",260],["?/13=7",91],["?/7=11",77],["?+197=672",475],
+  ["?+240=609",369],["?+418=816",398],["?+425=851",426],["?-88=22-?",55],
+  ["0+0=?",0],["1+11*?=155",14],["1+11*?=199",18],["1+15*?=181",12],
+  ["1+4+4+6=?",15],["1+8*?=49",6],["1+8*?=81",10],["1+9*?=118",13],
+  ["10*7=?",70],["100/10=?",10],["1004-99-277=?",628],["10272-575=?",9697],
+  ["103*1-33=?",70],["104/8=?",13],["104-?=71",33],["104-45=?+35",24],
+  ["105/5=?",21],["105-?=67",38],["105-39=38+?",28],["105-68=?",37],
+  ["106/2=?",53],["106-60=?-7",53],["107-75=?",32],["108-34=32+?",42],
+  ["11*12=?",132],["111*1-24=?",87],["111-30=33+?",48],["112/8=?",14],
+  ["112-20=50+?",42],["113*1-8=?",105],["113-23=46+?",44],["117-52=?+37",28],
+  ["119/17=?",7],["119-88=?",31],["12*13=?",156],["12*15=?",180],
+  ["12*16=?",192],["12*6=?",72],["12*8=?",96],["120/?=6",20],["120/4=?",30],
+  ["120/5=?",24],["120/8=?",15],["121/11=?",11],["12-2*10+8=?",0],
+  ["123*1-14=?",109],["123-61=?",62],["126/3=?",42],["127-50=?",77],
+  ["129-63=?",66],["13*11=?",143],["13*12=?",156],["13*13=?",169],
+  ["13*9=?",117],["130*1-18=?",112],["130/10=?",13],["130/13=?",10],
+  ["132*1-35=?",97],["132-17=?",115],["133-83=?",50],["14*18=?",252],
+  ["14+?+14=41",13],["140/10=?",14],["140/7=?",20],["141-90=?",51],
+  ["142-?=67",75],["143*0=?",0],["143-?=78",65],["144/12=?",12],
+  ["144/9=?",16],["147-5=?",142],["148-?=82",66],["15*11=?",165],
+  ["15*13=?",195],["152/19=?",8],["152/4=?",38],["156/3=?",52],
+  ["16*?=128",8],["16*11=?",176],["165/11=?",15],["169/13=?",13],
+  ["17*14=?",238],["17*16=?",272],["17+?+17=60",26],["170/10=?",17],
+  ["171/19=?",9],["175/7=?",25],["18*?=252",14],["18*12=?",216],
+  ["18+?=11*?-18",3],["18-15=?",3],["185/5=?",37],["187/17=?",11],
+  ["19*19=?",361],["19+?+19=107",69],["190/10=?",19],["190/19=?",10],
+  ["192/12=?",16],["2*2*2=?",8],["2*3*4*5*6=?",720],["2*6*6=?",72],
+  ["2*7*4=?",56],["2+22+222=?",246],["2+6+4+7=?",19],["2+6+9+4=?",21],
+  ["207/9=?",23],["209/11=?",19],["209/19=?",11],["21/7=?",3],
+  ["210/7=?",30],["21-13=?",8],["220/10=?",22],["220/11=?",20],
+  ["22-2=?",20],["228/19=?",12],["24/2=?",12],["24+?+24=93",45],
+  ["240/4=?",60],["24-21=?",3],["247/13=?",19],["247/19=?",13],
+  ["253/11=?",23],["264/4=?",66],["27/?=9",3],["270/5=?",54],
+  ["280/5=?",56],["288/12=?",24],["29+?+29=93",35],["29-1=?",28],
+  ["29-20=?",9],["3*13=?",39],["3*3*6=?",54],["3+3+3+3+3=?",15],
+  ["3+3+3=?",9],["3+33+333=?",369],["3+5+2+6=?",16],["3+5+4+5=?",17],
+  ["3+7+8-3+9+3=?",27],["3+9+4-7+7+6=?",22],["30/3=?",10],["301/7=?",43],
+  ["304/8=?",38],["31-20=?",11],["32+33+34=?",99],["323/17=?",19],
+  ["323/19=?",17],["33+34+35=?",102],["34+35+36=?",105],["35+36+37=?",108],
+  ["36/3=?",12],["36-28=?",8],["369/6=?",66],["369/9=?",41],["384/6=?",64],
+  ["39/13=?",3],["4*4*4=?",64],["4*4=?",16],["4*5=?",20],["4*8=?",32],
+  ["4+4+4+4+4+4=?",24],["4+44+444=?",492],["4+6+7+9=?",26],["4+8+8+6=?",26],
+  ["40/10=?",4],["40-32=?",8],["42/2=?",21],["44/11=?",4],["44-9=?",35],
+  ["448/7=?",64],["462/7=?",66],["468/9=?",52],["48/2=?",24],["48/4=?",12],
+  ["48-5=11+?",32],["497/7=?",71],["5*10=?",50],["5*12=?",60],
+  ["5*5*5=?",125],["5+3+2+1=?",11],["5+7+6=?",18],["5+9+7=?",21],
+  ["51/17=?",3],["51/3=?",17],["51-24=?",27],["51-27=?",24],
+  ["52-31=?-8",21],["53-29=?",24],["53-33=?",20],["56/7=?",8],
+  ["58-?=?-58",58],["594/9=?",66],["6*2=?",12],["6*4*5=?",120],
+  ["6*4=?",24],["6+3+4+1=?",14],["6+3+9+1=?",19],["6+5+7=?",18],
+  ["6+6+9+6=?",27],["6+9+8=?",23],["60/10=?",6],["60/5=?",12],
+  ["616/8=?",77],["62-20=?",42],["62-7=30+?",25],["64/8=?",8],
+  ["64-?=58",8],["64-46=?",18],["67-10=?",57],["67-34=?",33],
+  ["67-4=15+?",48],["7*3=?",21],["7*4=?",28],["7*9=?",63],
+  ["7+3+1+6=?",17],["7+6+6+4=?",23],["7+6+8+7=?",28],["7+7+5+5=?",24],
+  ["7+7+7+7=?",28],["7+7+7=?",21],["7+77+777=?",861],["70-48=?+5",17],
+  ["71-59=?",12],["72/6=?",12],["72-21=?",51],["75/3=?",25],["75/5=?",15],
+  ["76/19=?",4],["76-?=37",39],["79-?=44",35],["79-34=?+29",16],
+  ["8*9=?",72],["8/4=?",2],["8+2+1+2=?",13],["8+3+4+2=?",17],
+  ["8+5+5+5=?",23],["8+7+4+1=?",20],["8+8+2=?",18],["8+8+8+8+8+8=?",48],
+  ["8+88+888=?",984],["8+9+2=?",19],["8+9+8=?",25],["81*1-38=?",43],
+  ["82-21=?",61],["82-42=?",40],["83-35=14+?",34],["84/4=?",21],
+  ["85/17=?",5],["85/5=?",17],["85-10=?",75],["87-70=?",17],["88/11=?",8],
+  ["88-52=?",36],["89-43=?-7",53],["89-55=?",34],["9*10=?",90],
+  ["9*12=?",108],["9*3=?",27],["9*4=?",36],["9+3+4+4=?",20],
+  ["9+5+7+9=?",30],["9+7+8+5=?",29],["9+9+9=?",27],["91/13=?",7],
+  ["91-62=?",29],["94-28=?",66],["94-40=?+26",28],["94-54=?",40],
+  ["95-48=?",47],["96/2=?",48],["99/11=?",9],
+  ["1001-?=?+111",445],["1004-99-277=?",628],["54321-9876=?",44445],
+  ["7777-?=?+777",3500],["987-?=?+785",101],["143-?=?-143",143],
+  ["58-?=?-58",58],["170-?=?-170",170],["189-?=?-189",189],
+];
+
+const TIMER_MAX = 15;
+const SCORE_PER_CORRECT = 4;
+
+let score = 0, totalScore = 0, currentQ = null, typedAnswer = '';
+let timerInterval = null, timeLeft = TIMER_MAX, gameActive = false;
+let usedIndices = new Set(), streak = 0, shuffledDB = [];
+
+const scorePctEl   = document.getElementById('scorePct');
+const scoreBarEl   = document.getElementById('scoreBar');
+const timerValEl   = document.getElementById('timerVal');
+const timerBarEl   = document.getElementById('timerBar');
+const totalScoreEl = document.getElementById('totalScore');
+const screenText   = document.getElementById('screenText');
+const calcScreen   = document.getElementById('calcScreen');
+const feedbackMsg  = document.getElementById('feedbackMsg');
+const startOverlay = document.getElementById('startOverlay');
+const winOverlay   = document.getElementById('winOverlay');
+const loseOverlay  = document.getElementById('loseOverlay');
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length-1; i > 0; i--) {
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]] = [a[j],a[i]];
+  }
+  return a;
+}
+
+function pickQuestion() {
+  if (usedIndices.size >= shuffledDB.length) { usedIndices.clear(); shuffledDB = shuffle(DATABASE); }
+  for (let i = 0; i < shuffledDB.length; i++) {
+    if (!usedIndices.has(i)) { usedIndices.add(i); return shuffledDB[i]; }
+  }
+}
+
+function renderScreen() {
+  const typed = typedAnswer, expected = String(currentQ[1]);
+  let r;
+  if (typed.length === 0) r = `<span class="answer-placeholder">?</span>`;
+  else if (typed.length >= expected.length) r = `<span class="answer-typed">${typed}</span>`;
+  else r = `<span class="answer-typed">${typed}</span><span class="answer-placeholder">?</span>`;
+  screenText.innerHTML = currentQ[0].replace('?', r);
+}
+
+function updateScoreUI() {
+  scorePctEl.textContent = score;
+  scoreBarEl.style.width = score + '%';
+  totalScoreEl.textContent = totalScore;
+}
+
+function startTimer() {
+  clearInterval(timerInterval);
+  timeLeft = score >= 90 ? 10 : TIMER_MAX;
+  updateTimerUI();
+  timerInterval = setInterval(() => {
+    timeLeft -= 0.1;
+    if (timeLeft <= 0) { timeLeft = 0; updateTimerUI(); clearInterval(timerInterval); onTimeout(); }
+    else updateTimerUI();
+  }, 100);
+}
+
+function updateTimerUI() {
+  const secs = Math.ceil(timeLeft);
+  const maxTime = score >= 90 ? 10 : TIMER_MAX;
+  timerValEl.textContent = '0:' + String(secs).padStart(2,'0');
+  const pct = (timeLeft / maxTime) * 100;
+  timerBarEl.style.width = pct + '%';
+  timerBarEl.style.background = pct > 50 ? 'var(--green)' : pct > 25 ? 'var(--accent)' : 'var(--red)';
+}
+
+function showFeedback(msg, type) {
+  feedbackMsg.textContent = msg;
+  feedbackMsg.className = 'feedback-msg ' + type;
+  void feedbackMsg.offsetWidth;
+  feedbackMsg.classList.add('show');
+}
+
+function flashScreen(type) {
+  calcScreen.classList.remove('flash-good','flash-bad');
+  void calcScreen.offsetWidth;
+  calcScreen.classList.add(type === 'good' ? 'flash-good' : 'flash-bad');
+}
+
+function startGame() {
+  score = 0; totalScore = 0; streak = 0;
+  usedIndices.clear(); shuffledDB = shuffle(DATABASE);
+  startOverlay.classList.add('hidden');
+  winOverlay.classList.add('hidden');
+  loseOverlay.classList.add('hidden');
+  gameActive = true;
+  updateScoreUI();
+  nextQuestion();
+}
+
+function nextQuestion() {
+  typedAnswer = ''; currentQ = pickQuestion(); renderScreen(); startTimer();
+}
+
+function checkAnswer() {
+  const expected = String(currentQ[1]);
+  if (typedAnswer === expected) {
+    clearInterval(timerInterval);
+    score = Math.min(100, score + SCORE_PER_CORRECT);
+    totalScore += 100; streak++;
+    updateScoreUI(); flashScreen('good'); showFeedback('✓ CORRECT +4%', 'good');
+    if (score >= 100) setTimeout(() => { gameActive = false; winOverlay.classList.remove('hidden'); }, 900);
+    else setTimeout(nextQuestion, 900);
+  } else {
+    clearInterval(timerInterval); streak = 0;
+    flashScreen('bad'); showFeedback('✗ RATÉ', 'bad');
+    setTimeout(() => {
+      gameActive = false;
+      document.getElementById('loseMsg').textContent = `Votre réponse : ${typedAnswer} — Attendu : ${currentQ[1]}`;
+      loseOverlay.classList.remove('hidden');
+    }, 900);
+  }
+}
+
+function onTimeout() {
+  if (!gameActive) return;
+  streak = 0; flashScreen('bad'); showFeedback('⏱ TEMPS !', 'bad');
+  setTimeout(() => {
+    gameActive = false;
+    document.getElementById('loseMsg').textContent = `Temps écoulé ! La réponse était : ${currentQ[1]}`;
+    loseOverlay.classList.remove('hidden');
+  }, 900);
+}
+
+function handleDigit(d) {
+  if (!gameActive) return;
+  const expected = String(currentQ[1]);
+  if (typedAnswer.length >= expected.length) return;
+  typedAnswer += d;
+  const btn = document.querySelector(`.key[data-key="${d}"]`);
+  if (btn) { btn.classList.remove('highlight'); void btn.offsetWidth; btn.classList.add('highlight'); }
+  renderScreen();
+  if (typedAnswer.length === expected.length) setTimeout(checkAnswer, 150);
+}
+
+function handleBackspace() {
+  if (!gameActive) return;
+  typedAnswer = typedAnswer.slice(0,-1);
+  renderScreen();
+}
+
+document.querySelectorAll('.key').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const k = btn.dataset.key;
+    if (k >= '0' && k <= '9') handleDigit(k);
+    if (k === 'bksp') handleBackspace();
+  });
+});
+
+document.addEventListener('keydown', e => {
+  if (!gameActive) return;
+  if (e.key >= '0' && e.key <= '9') handleDigit(e.key);
+  if (e.key === 'Backspace') { e.preventDefault(); handleBackspace(); }
+});
+</script>
+</body>
+</html>
